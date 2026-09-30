@@ -87,26 +87,135 @@ parse_ros_distro() {
 # =========================
 parse_compiler() {
     if command -v clang++ &>/dev/null; then
-        echo "Clang $(clang++ --version | head -n1 | awk '{print $3}')"
+        echo "Clang $(clang++ --version | head -n1 | awk '{print $4}')"
     elif command -v g++ &>/dev/null; then
         echo "GCC $(g++ -dumpversion)"
+    else
+        echo "No compiler"
     fi
 }
 
 # =========================
+# C and C++ Shortcuts
+# =========================
+
+# Create a new C++ file
+newcpp() {
+    local timestamp
+    local filename
+
+    timestamp=$(date '+%Y%m%d_%H%M%S')
+
+    if [ -n "$1" ]; then
+        filename="${timestamp}_$1.cpp"
+    else
+        filename="${timestamp}.cpp"
+    fi
+
+    cat > "$filename" <<'EOF'
+#include <iostream>
+
+int main()
+{
+
+    return 0;
+}
+EOF
+
+    echo "Created: $filename"
+}
+
+
+# Create a new C file
+newc() {
+    local timestamp
+    local filename
+
+    timestamp=$(date '+%Y%m%d_%H%M%S')
+
+    if [ -n "$1" ]; then
+        filename="${timestamp}_$1.c"
+    else
+        filename="${timestamp}.c"
+    fi
+
+    cat > "$filename" <<'EOF'
+#include <stdio.h>
+
+int main()
+{
+
+    return 0;
+}
+EOF
+
+    echo "Created: $filename"
+}
+
+
+# Compile and run the newest C or C++ file
+runlatest() {
+    local file
+    local executable="program"
+
+    # Find the newest .c or .cpp file
+    file=$(find . -maxdepth 1 -type f \( -name "*.c" -o -name "*.cpp" \) \
+        -printf '%T@ %p\n' 2>/dev/null |
+        sort -nr |
+        head -n 1 |
+        cut -d' ' -f2-)
+
+    if [ -z "$file" ]; then
+        echo "No .c or .cpp files found."
+        return 1
+    fi
+
+    echo "Running: $file"
+
+    case "$file" in
+        *.cpp)
+            clang++ \
+                -std=c++20 \
+                "$file" \
+                -o "$executable"
+            ;;
+
+        *.c)
+            clang \
+                -std=c17 \
+                "$file" \
+                -o "$executable"
+            ;;
+
+        *)
+            echo "Unsupported source file: $file"
+            return 1
+            ;;
+    esac
+
+    if [ $? -eq 0 ]; then
+        "./$executable"
+    else
+        echo "Compilation failed."
+        return 1
+    fi
+}
+
+
+# =========================
 # ROS2 Settings
 # =========================
-source /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash
 
 # ros2 commands arg complete
-source /opt/ros/humble/share/ros2cli/environment/ros2-argcomplete.bash
+# source /opt/ros/humble/share/ros2cli/environment/ros2-argcomplete.bash
 
-export RMW_IMPLEMENTATION=rmw_fastrtps_cpp # options: rmw_cyclonedds_cpp | rmw_fastrtps_cpp | rmw_connext_cpp |rmw_gurumdds_cpp
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp # options: rmw_fastrtps_cpp | rmw_cyclonedds_cpp | rmw_connextdds | rmw_fastrtps_dynamic_cpp | rmw_gurumdds_cpp
 export ROS_DOMAIN_ID=9
-export ROS_LOCALHOST_ONLY=0
+# export ROS_LOCALHOST_ONLY=0
 
-source /usr/share/colcon_cd/function/colcon_cd.sh
-export _colcon_cd_root=/opt/ros/humble/
+# source /usr/share/colcon_cd/function/colcon_cd.sh
+# export _colcon_cd_root=/opt/ros/humble/
 
 # =========================
 # Configs
@@ -121,8 +230,12 @@ export EDITOR='vim'
 
 export CLICOLOR=1
 
+## Apps
+
+# flatpak run com.obsproject.Studio
+
 # =========================
 # Bash prompt
 # =========================
 # export PS1='[$CXX] $(parse_ros_distro)\u@\h:\[\e[33m\]\W\[\e[0m\]$(git_prompt)\$ '
-export PS1='\[\e[36m\][$CXX]\[\e[0m\] \[\e[34m\]$(parse_ros_distro)\[\e[0m\]\u@\h:\[\e[33m\]\W\[\e[0m\]\[\e[35m\]$(git_prompt)\[\e[0m\]\$ '
+export PS1='\[\e[36m\][$(parse_compiler)]\[\e[0m\] \[\e[34m\]$(parse_ros_distro)\[\e[0m\]\u@\h:\[\e[33m\]\W\[\e[0m\]\[\e[35m\]$(git_prompt)\[\e[0m\]\$ '
