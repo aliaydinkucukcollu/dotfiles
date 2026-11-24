@@ -82,5 +82,5 @@
         "**/build/**": true,
         "**/install/**": true,
         "**/log/**": true
-    },
+    }
 }
