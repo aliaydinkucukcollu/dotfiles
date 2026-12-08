@@ -41,8 +41,167 @@ if [[ -e "$PKG_DIR" ]]; then
 fi
 
 # ---------- directory structure ----------
-mkdir -p "$PKG_DIR"/{src,include/"$PKG",launch,config}
+mkdir -p "$PKG_DIR"/{src,include/"$PKG",launch,config,.vscode}
 touch "$PKG_DIR/include/$PKG/.gitkeep"
+
+# ---------- code formatting and VS Code configuration ----------
+cat > "$PKG_DIR/.clang-format" << 'CLANG_FORMAT_EOF'
+# This file is automatically synced from:
+# https://github.com/autowarefoundation/sync-file-templates
+# To make changes, update the source repository and follow the guidelines in its README.
+
+# Modified from https://github.com/ament/ament_lint/blob/master/ament_clang_format/ament_clang_format/configuration/.clang-format
+Language: Cpp
+BasedOnStyle: Google
+
+AccessModifierOffset: -2
+AlignAfterOpenBracket: AlwaysBreak
+AllowShortFunctionsOnASingleLine: InlineOnly
+BraceWrapping:
+  AfterClass: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+BreakBeforeBraces: Custom
+ColumnLimit: 100
+ConstructorInitializerIndentWidth: 0
+ContinuationIndentWidth: 2
+DerivePointerAlignment: false
+PointerAlignment: Middle
+ReflowComments: true
+IncludeCategories:
+  # C++ system headers
+  - Regex: <[a-z_]*>
+    Priority: 6
+    CaseSensitive: true
+  # C system headers
+  - Regex: <.*\.h>
+    Priority: 5
+    CaseSensitive: true
+  # Boost headers
+  - Regex: boost/.*
+    Priority: 4
+    CaseSensitive: true
+  # Message headers
+  - Regex: .*_msgs/.*
+    Priority: 3
+    CaseSensitive: true
+  - Regex: .*_srvs/.*
+    Priority: 3
+    CaseSensitive: true
+  # Other Package headers
+  - Regex: <.*>
+    Priority: 2
+    CaseSensitive: true
+  # Local package headers
+  - Regex: '".*"'
+    Priority: 1
+    CaseSensitive: true
+CLANG_FORMAT_EOF
+
+cat > "$PKG_DIR/.vscode/settings.json" << 'VSCODE_SETTINGS_EOF'
+{
+    // ---- Window ----
+    "window.zoomLevel": 1,
+    // ---- Editor config ----
+    "editor.fontFamily": "Cascadia Code, 'Fira Code', Consolas, monospace",
+    "editor.fontLigatures": true,
+    "editor.fontSize": 16,
+    "editor.tabSize": 4,
+    "editor.formatOnSave": true,
+    "editor.tokenColorCustomizations": {
+        // "comments": "#929292"
+    },
+    // ---- Minimap ----
+    "editor.minimap.scale": 1,
+    "editor.minimap.maxColumn": 180,
+    "editor.minimap.renderCharacters": true,
+    "editor.minimap.showSlider": "always",
+    "editor.minimap.size": "proportional",
+    "editor.minimap.autohide": "none",
+    "editor.minimap.showMarkSectionHeaders": true,
+    "editor.minimap.sectionHeaderFontSize": 30,
+    "editor.inlayHints.enabled": "on",
+    // ---- explorer config ----
+    // "explorer.sortOrder": "mixed",
+    // ---- workbench config ----
+    "workbench.tree.indent": 30,
+    "workbench.tree.renderIndentGuides": "always",
+    "workbench.list.smoothScrolling": true,
+    "workbench.colorCustomizations": {
+        "tree.indentGuidesStroke": "#6bc9ff"
+    },
+    // ---- Terminal ----
+    "terminal.integrated.fontSize": 12,
+    "terminal.integrated.fontFamily": "Cascadia Code",
+    "terminal.integrated.lineHeight": 1.2,
+    "terminal.integrated.letterSpacing": 1,
+    "terminal.integrated.cursorStyle": "line",
+    "terminal.integrated.cursorBlinking": true,
+    "terminal.integrated.gpuAcceleration": "auto",
+    "terminal.integrated.defaultProfile.linux": "bash",
+    "terminal.integrated.profiles.linux": {
+        "bash": {
+            "path": "/bin/bash"
+        },
+        "zsh": {
+            "path": "/usr/bin/zsh"
+        }
+    },
+    "terminal.integrated.cwd": "${workspaceFolder}",
+    "terminal.integrated.scrollback": 100000,
+    "terminal.integrated.copyOnSelection": true,
+    "terminal.integrated.rightClickBehavior": "paste",
+    "terminal.integrated.tabs.enabled": true,
+    "terminal.integrated.tabs.location": "right",
+    // ---- C / C++ ----
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "[cpp]": {
+        "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+    },
+    "files.associations": {
+        "*.hpp": "cpp",
+        "*.tpp": "cpp"
+    },
+    // ---- Clang ----
+    "clangd.arguments": [
+        "--compile-commands-dir=${workspaceFolder}",
+        "--background-index",
+        "--clang-tidy",
+        "--completion-style=detailed",
+        "--header-insertion=iwyu",
+        "--pch-storage=memory"
+    ],
+    // ---- CMake ----
+    "cmake.configureOnOpen": false,
+    // ---- ROS2 ----
+    "search.exclude": {
+        "**/build": true,
+        "**/install": true,
+        "**/log": true
+    },
+    "files.watcherExclude": {
+        "**/build/**": true,
+        "**/install/**": true,
+        "**/log/**": true
+    },
+    "cmake.sourceDirectory": "/home/aliaydin/Desktop/projects/introduction_to_visual_slam/slam_ws/src/visualize_trajectory"
+}
+VSCODE_SETTINGS_EOF
+
+cat > "$PKG_DIR/.vscode/c_cpp_properties.json" << 'CPP_PROPERTIES_EOF'
+{
+    "version": 4,
+    "configurations": [
+        {
+            "name": "ROS2",
+            "compilerPath": "/usr/bin/g++",
+            "intelliSenseMode": "linux-gcc-x64",
+            "compileCommands": "${workspaceFolder}/build/compile_commands.json"
+        }
+    ]
+}
+CPP_PROPERTIES_EOF
 
 # ---------- package.xml ----------
 cat > "$PKG_DIR/package.xml" << 'EOF'
@@ -267,6 +426,10 @@ rosdep install --from-paths src --ignore-src -r -y
 
 ```
 __PKG__/
+├── .clang-format
+├── .vscode/
+│   ├── c_cpp_properties.json
+│   └── settings.json
 ├── CMakeLists.txt
 ├── LICENSE
 ├── README.md
